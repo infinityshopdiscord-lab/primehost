@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: primehosting-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run db:generate
+    startCommand: npm run db:push && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: RENDER_API_KEY
+        sync: false
+      - key: RENDER_OWNER_ID
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://primehosting-user.onrender.com,https://primehosting-admin.onrender.com
+  - type: web
+    name: primehosting-user
+    runtime: static
+    rootDir: frontend/user
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://primehosting-api.onrender.com
+  - type: web
+    name: primehosting-admin
+    runtime: static
+    rootDir: frontend/admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://primehosting-api.onrender.com

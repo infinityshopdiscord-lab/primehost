@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String          @id @default(uuid())
+  email       String          @unique
+  username    String          @unique
+  password    String
+  role        String          @default("user")
+  isDisabled  Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  services    ManagedService[] @relation("ServiceOwner")
+  grants      ServiceGrant[]
+  auditEvents AuditEvent[]
+}
+
+model ManagedService {
+  id             String         @id @default(uuid())
+  renderServiceId String         @unique
+  name           String
+  type           String         @default("web_service")
+  runtime        String         @default("node")
+  status         String         @default("unknown")
+  url            String?
+  dashboardUrl   String?
+  repo           String?
+  branch         String?
+  region         String?
+  plan           String?
+  metadata       Json?
+  ownerId        String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  owner          User           @relation("ServiceOwner", fields: [ownerId], references: [id])
+  grants         ServiceGrant[]
+  @@index([ownerId, createdAt])
+}
+
+model ServiceGrant {
+  id        String         @id @default(uuid())
+  userId    String
+  serviceId String
+  fullAccess Boolean       @default(true)
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service   ManagedService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  @@unique([userId, serviceId])
+  @@index([serviceId])
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  target    String?
+  details   Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+}
